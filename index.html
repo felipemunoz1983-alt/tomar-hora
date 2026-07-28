@@ -15,6 +15,24 @@
        • Instagram: @nutricionista_felipe2014 · @alemanasport · @centrometabolicpro
      ═══════════════════════════════════════════════════════════════ -->
 
+<!-- ═══════════════ Google Analytics 4 (medición del QR) ═══════════════ -->
+<script>
+  /* ▼▼▼ PEGA AQUÍ tu Measurement ID de GA4 (formato G-XXXXXXXXXX) ▼▼▼ */
+  var GA_ID = "G-XXXXXXXXXX";
+  /* ▲▲▲ es lo ÚNICO que debes cambiar para activar la medición ▲▲▲ */
+
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  if (GA_ID && GA_ID.indexOf("XXXX") === -1) {
+    var _ga = document.createElement('script');
+    _ga.async = true;
+    _ga.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(_ga);
+    gtag('js', new Date());
+    gtag('config', GA_ID);   // captura automáticamente utm_source/medium/campaign del QR
+  }
+</script>
+
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -240,21 +258,45 @@
   </main>
 
   <script>
-    /* ───────────────────────────────────────────────────────────────
-       Reserva Alemana Sport: la fecha se mueve sola al día 1 del mes
-       en curso. Así el paciente nunca cae en un mes pasado y siempre
-       ve la agenda vigente → mínima fricción, sin mantención manual.
-       ─────────────────────────────────────────────────────────────── */
     (function () {
+      /* 1) Reserva Alemana Sport: la fecha se mueve sola al día 1 del mes
+            en curso → el paciente nunca cae en un mes pasado (mínima fricción). */
       var a = document.getElementById('alemana');
-      if (!a) return;
-      var hoy = new Date();
-      var dd = '01';
-      var mm = String(hoy.getMonth() + 1).padStart(2, '0');
-      var yyyy = hoy.getFullYear();
-      var fecha = dd + '/' + mm + '/' + yyyy;               // dd/mm/aaaa
-      a.href = 'https://reserva.alemana.cl/reserva/portal/resultado/profesional'
-             + '?empresa=1&profesional=7260422&fecha=' + fecha;
+      if (a) {
+        var hoy = new Date();
+        var mm = String(hoy.getMonth() + 1).padStart(2, '0');
+        var fecha = '01/' + mm + '/' + hoy.getFullYear();   // dd/mm/aaaa
+        a.href = 'https://reserva.alemana.cl/reserva/portal/resultado/profesional'
+               + '?empresa=1&profesional=7260422&fecha=' + fecha;
+      }
+
+      /* 2) Propagar los UTM del QR hacia las páginas de reserva de destino,
+            para que la atribución siga al paciente hasta donde reserva. */
+      var utms = [];
+      if (window.location.search) {
+        var p = new URLSearchParams(window.location.search);
+        ['utm_source','utm_medium','utm_campaign','utm_content','utm_term'].forEach(function (k) {
+          if (p.get(k)) utms.push(k + '=' + encodeURIComponent(p.get(k)));
+        });
+      }
+      if (utms.length) {
+        var extra = utms.join('&');
+        ['alemana','metabolico'].forEach(function (id) {
+          var el = document.getElementById(id);
+          if (el) el.href += (el.href.indexOf('?') === -1 ? '?' : '&') + extra;
+        });
+      }
+
+      /* 3) Registrar en GA4 qué opción eligió el paciente (proxy de recompra). */
+      function track(el, lugar) {
+        if (!el) return;
+        el.addEventListener('click', function () {
+          gtag('event', 'click_reserva', { lugar: lugar, campaign: 'recompra' });
+        });
+      }
+      track(document.getElementById('alemana'), 'alemana_sport');
+      track(document.getElementById('metabolico'), 'centro_metabolico');
+      track(document.querySelector('.btn.wsp'), 'whatsapp_metabolico');
     })();
   </script>
 </body>
